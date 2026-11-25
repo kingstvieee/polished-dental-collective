@@ -1,0 +1,1 @@
+export async function verifyGoogle(client,token,audience){if(!audience||!token)return null;const ticket=await client.verifyIdToken({idToken:token,audience});const p=ticket.getPayload();if(!p?.sub||p.email_verified!==true||!['accounts.google.com','https://accounts.google.com'].includes(p.iss))return null;return {provider:'google',subject:p.sub,email:p.email}}
