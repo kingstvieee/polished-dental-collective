@@ -1,0 +1,12 @@
+workflows:
+  polished-dental-check:
+    name: Polished Dental Collective verification
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    scripts:
+      - name: Install dependencies
+        script: npm install --no-audit --no-fund
+      - name: Type check
+        script: npm run check
+      - name: Security regression tests
+        script: node --test server/*.test.mjs
