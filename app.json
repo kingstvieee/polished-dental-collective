@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Polished Dental Collective",
+    "slug": "polished-dental-collective",
+    "version": "0.1.0",
+    "ios": {
+      "bundleIdentifier": "com.polisheddentalcollective.mobile"
+    },
+    "android": {
+      "package": "com.polisheddentalcollective.mobile"
+    }
+  }
+}
