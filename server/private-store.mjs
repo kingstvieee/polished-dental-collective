@@ -1,0 +1,3 @@
+import {mkdir,writeFile,readFile} from 'node:fs/promises';import {join} from 'node:path';import {randomUUID} from 'node:crypto';import {encryptCredential,decryptCredential} from './credentials.mjs';
+export async function storeCredential(root,actor,bytes,key){if(!actor?.id)throw Error('Forbidden');await mkdir(root,{recursive:true,mode:0o700});const id=randomUUID();await writeFile(join(root,id),encryptCredential(bytes,key),{flag:'wx',mode:0o600});return {id,applicantId:actor.id}}
+export async function readCredential(root,actor,record,key){if(!/^[a-f0-9-]{36}$/.test(record.id))throw Error('Invalid identifier');return decryptCredential(actor,record,await readFile(join(root,record.id)),key)}
