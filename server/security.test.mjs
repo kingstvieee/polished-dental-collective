@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {issueKey,verifyKey} from './keys.mjs';import {encryptCredential,decryptCredential} from './credentials.mjs';import {randomBytes} from 'node:crypto';
+test('unique access keys and invalid attempts',()=>{const a=issueKey(),b=issueKey();assert.equal(verifyKey(a.key,a.hash),true);assert.equal(verifyKey(a.key,b.hash),false);assert.equal(verifyKey(a.key,'bad'),false)});
+test('encrypted credentials require authorized actor',()=>{const key=randomBytes(32),data=Buffer.from('test'),encrypted=encryptCredential(data,key);assert.throws(()=>decryptCredential({id:'other'},{applicantId:'owner'},encrypted,key));assert.deepEqual(decryptCredential({id:'owner'},{applicantId:'owner'},encrypted,key),data);});
