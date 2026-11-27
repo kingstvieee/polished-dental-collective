@@ -1,0 +1,7 @@
+*
+!*.sql
+!*.mjs
+!package.json
+!package-lock.json
+!Dockerfile
+*.test.mjs

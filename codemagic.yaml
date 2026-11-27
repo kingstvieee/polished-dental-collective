@@ -5,8 +5,18 @@ workflows:
     max_build_duration: 30
     scripts:
       - name: Install dependencies
-        script: npm install --no-audit --no-fund
+        script: npm ci --no-audit --no-fund
       - name: Type check
         script: npm run check
-      - name: Security regression tests
-        script: node --test server/*.test.mjs
+      - name: Integration and security tests
+        script: npm test
+      - name: Export iOS, Android and web bundles
+        script: CI=1 EXPO_PUBLIC_CYNDENTE_API_URL=https://cyndente.test npx expo export --clear --platform all --max-workers 2
+      - name: Browser end-to-end tests
+        script: |
+          npx playwright install chromium
+          npm run test:web
+      - name: Audit application and API dependencies
+        script: |
+          npm audit
+          npm audit --prefix server --omit=dev

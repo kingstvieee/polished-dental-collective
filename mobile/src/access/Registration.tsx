@@ -1,2 +1,23 @@
-import React,{useState} from 'react';import {View,Text,TextInput,Pressable} from 'react-native';
-export default function Registration({kind,onSubmit}:{kind:'professional'|'employer';onSubmit:(data:Record<string,string>)=>Promise<void>}){const fields=kind==='professional'?['name','email','profession','jurisdiction','experience']:['practice','address','name','email','authority'];const [data,setData]=useState<Record<string,string>>({});const [status,setStatus]=useState('');return <View style={{padding:20,gap:12}}><Text>Request network access</Text>{fields.map(f=><TextInput key={f} accessibilityLabel={f} placeholder={f} value={data[f]||''} onChangeText={v=>setData(d=>({...d,[f]:v}))} style={{backgroundColor:'#ffffffdd',padding:14,borderRadius:18}}/>)}<Pressable accessibilityRole="button" onPress={async()=>{if(fields.some(f=>!data[f]?.trim())){setStatus('Complete all fields');return}try{await onSubmit(data);setStatus('Pending owner review. Work access locked.')}catch{setStatus('Submission unavailable. No application confirmed.')}}}><Text>Submit for review</Text></Pressable><Text accessibilityLiveRegion="polite">{status}</Text></View>}
+import React, { useState } from 'react';
+import { View } from 'react-native';
+import { Button, Header, Input } from './Controls';
+
+const labels = {
+  name: 'Full name', profession: 'Profession', jurisdiction: 'Licensing jurisdiction',
+  experience: 'Professional experience', practice: 'Practice name', address: 'Practice address',
+  authority: 'Hiring authority',
+};
+export default function Registration({ kind, onSubmit }: {
+  kind: 'professional' | 'employer';
+  onSubmit: (data: Record<string, string>) => void;
+}) {
+  const fields = kind === 'professional' ? ['name', 'profession', 'jurisdiction', 'experience'] as const
+    : ['practice', 'address', 'name', 'authority'] as const;
+  const [data, setData] = useState<Record<string, string>>({});
+  return <View style={{ gap: 12 }}>
+    <Header>Request network access</Header>
+    {fields.map(field => <Input key={field} label={labels[field]} value={data[field] ?? ''}
+      onChangeText={value => setData(previous => ({ ...previous, [field]: value }))} />)}
+    <Button label="Continue to credential submission" onPress={() => onSubmit(data)} />
+  </View>;
+}
