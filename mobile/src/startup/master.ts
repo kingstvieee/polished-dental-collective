@@ -1,2 +1,1 @@
-// Updated by npm run bundle:intro after the approved master is available.
-export const introAsset: number | null = null;
+export const introAsset: number | null = require('./assets/CYNDENTE_Intro_Enhanced_v2.mp4');
