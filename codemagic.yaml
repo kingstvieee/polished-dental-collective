@@ -25,6 +25,12 @@ workflows:
     name: CYNDENTÉ TestFlight
     instance_type: mac_mini_m2
     max_build_duration: 60
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'cyndente-testflight-*'
+          include: true
     integrations:
       app_store_connect: CYNDENTE App Store Connect
     environment:
@@ -46,7 +52,8 @@ workflows:
       - name: Generate native iOS project
         script: |
           set -euo pipefail
-          : "${APP_STORE_APP_ID:?Set the CYNDENTÉ App Store Connect numeric app ID}"
+          APP_STORE_APP_ID=${APP_STORE_APP_ID:-6840726305}
+          [[ "$APP_STORE_APP_ID" == 6840726305 ]]
           latest=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APP_ID")
           latest=${latest:-0}
           [[ "$latest" =~ ^[0-9]+$ ]]
