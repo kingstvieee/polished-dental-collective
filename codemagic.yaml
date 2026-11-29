@@ -20,3 +20,51 @@ workflows:
         script: |
           npm audit
           npm audit --prefix server --omit=dev
+
+  cyndente-testflight:
+    name: CYNDENTÉ TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: CYNDENTE App Store Connect
+    environment:
+      groups:
+        - cyndente_testflight
+      node: 24
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.polisheddentalcollective.mobile
+    scripts:
+      - name: Install and verify
+        script: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run check
+          npm test
+          test -s mobile/src/startup/assets/CYNDENTE_Intro_Enhanced_v2.mp4
+      - name: Generate native iOS project
+        script: |
+          set -euo pipefail
+          : "${APP_STORE_APP_ID:?Set the CYNDENTÉ App Store Connect numeric app ID}"
+          latest=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APP_ID")
+          latest=${latest:-0}
+          [[ "$latest" =~ ^[0-9]+$ ]]
+          export CYNDENTE_IOS_BUILD_NUMBER=$((latest + 1))
+          CI=1 npx expo prebuild --platform ios --no-install
+          cd ios
+          pod install
+      - name: Sign and archive
+        script: |
+          set -euo pipefail
+          xcode-project use-profiles
+          workspace=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          test -n "$workspace"
+          scheme=$(basename "$workspace" .xcworkspace)
+          test -n "$scheme"
+          xcode-project build-ipa --workspace "$workspace" --scheme "$scheme"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
