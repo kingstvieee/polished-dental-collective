@@ -32,7 +32,7 @@ function Cinematic({ muted, onFinish }: { muted: boolean; onFinish: () => void }
     const timeout = setTimeout(onFinish, 8000);
     return () => clearTimeout(timeout);
   }, [status, onFinish]);
-  return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} surfaceType="textureView" />;
+  return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} surfaceType="textureView" />;
 }
 
 export default function Arrival({ onAction }: { onAction: (action: Action) => void }) {
@@ -83,7 +83,7 @@ export default function Arrival({ onAction }: { onAction: (action: Action) => vo
     <View pointerEvents="none" style={s.orbit} />
     <Animated.View style={{ opacity, width: '100%', alignItems: 'center' }}>
       <Text accessibilityLabel="CYNDENTÉ" style={s.brand}>
-        <Text style={{ color: '#C6867B' }}>CYN</Text><Text style={{ color: '#FFFFFF' }}>DENT</Text><Text style={{ color: '#C6867B' }}>É</Text>
+        <Text style={{ color: '#C6867B' }}>CYN</Text><Text style={{ color: '#FFFFFF' }}>DENTE</Text><Text style={{ color: '#C6867B' }}>\u0301</Text>
       </Text>
       <Text style={s.text}>Elite Dental Sourcing Network</Text>
       <Text accessibilityRole="header" style={s.stage}>Choose your entrance</Text>
