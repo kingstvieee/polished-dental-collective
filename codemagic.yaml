@@ -32,7 +32,7 @@ workflows:
         - pattern: 'cyndente-testflight-*'
           include: true
     integrations:
-      app_store_connect: CYNDENTE App Store Connect
+      app_store_connect: STAAR Codemagic QA 109
     environment:
       groups:
         - cyndente_testflight
