@@ -3,11 +3,17 @@
     "name": "CYNDENTÉ",
     "slug": "polished-dental-collective",
     "version": "0.1.0",
+    "icon": "./mobile/src/startup/assets/CYNDENTE_AppIcon.png",
     "ios": {
-      "bundleIdentifier": "com.polisheddentalcollective.mobile"
+      "bundleIdentifier": "com.polisheddentalcollective.mobile",
+      "icon": "./mobile/src/startup/assets/CYNDENTE_AppIcon.png"
     },
     "android": {
-      "package": "com.polisheddentalcollective.mobile"
+      "package": "com.polisheddentalcollective.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./mobile/src/startup/assets/CYNDENTE_AppIcon.png",
+        "backgroundColor": "#E8D6C2"
+      }
     }
   }
 }
