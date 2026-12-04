@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ImageBackground, ScrollView, Text, View, StyleSheet } from 'react-native';
+const atrium = require('../startup/assets/CYNDENTE_Atrium.jpg');
 import type { Action } from '../startup/Arrival';
 import ReviewInbox, { type Review } from '../owner/ReviewInbox';
 import Dashboard, { type DashboardData, type Kind } from './Dashboard';
@@ -51,7 +52,9 @@ export default function Network({ entrance, back }: { entrance: Action; back: ()
       .finally(() => { lock.current = false; setBusy(false); });
   }
 
-  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.screen}>
+  return <ImageBackground source={atrium} resizeMode="cover" style={{ flex: 1 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.screen, { paddingTop: 64, paddingBottom: 48 }]}>
+    <View style={room.glass}>
     <Button label={token ? 'Sign out' : 'Return to entrance'} onPress={() => run(async () => {
       if (token) {
         try { await request('/auth/signout', {}); }
@@ -102,5 +105,9 @@ export default function Network({ entrance, back }: { entrance: Action; back: ()
       {dashboard && account.kind && <Dashboard kind={account.kind} data={dashboard} request={request} run={run} refresh={refresh} />}
     </>}
     <Text accessibilityLiveRegion="polite">{busy ? 'Working…' : status}</Text>
-  </ScrollView>;
+    </View>
+  </ScrollView>
+  </ImageBackground>;
 }
+
+const room = StyleSheet.create({ glass: { padding: 20, gap: 12, borderRadius: 28, borderWidth: 1, borderColor: '#FFF4E5', backgroundColor: 'rgba(255,248,239,0.88)' } });
