@@ -1,4 +1,5 @@
-module.exports = ({ config }) => ({
+const withIosBuildNumber = require('./plugins/with-ios-build-number.cjs');
+module.exports = ({ config }) => withIosBuildNumber({
   ...config,
   ios: {
     ...config.ios,
