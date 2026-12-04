@@ -11,7 +11,9 @@
     "start:api": "node server/main.mjs",
     "migrate": "node server/migrate.mjs",
     "test:web": "node scripts/web-e2e.mjs",
-    "postinstall": "node scripts/metro-image-compat.cjs"
+    "postinstall": "node scripts/metro-image-compat.cjs && node scripts/expo-tar-compat.cjs",
+    "android": "expo run:android",
+    "ios": "expo run:ios"
   },
   "dependencies": {
     "expo": "~54.0.0",
