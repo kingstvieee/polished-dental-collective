@@ -1,0 +1,15 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { createRequire } = require('node:module');
+const expoRequire = createRequire(require.resolve('expo/package.json'));
+const cli = expoRequire.resolve('@expo/cli/package.json');
+const file = path.join(path.dirname(cli), 'build/src/utils/npm.js');
+const original = 'await pipeline(stream, transformStream, (0, _tar().extract)({';
+const corrected = 'await (0, _tar().extract)({\n        input: (async function* () { for await (const chunk of stream) { hash.update(chunk); yield chunk; } })(),\n        preservePaths: false,';
+let source = fs.readFileSync(file, 'utf8');
+if (source.includes(corrected)) process.exit(0);
+const end = '}, fileList));';
+if (source.split(original).length !== 2 || source.split(end).length !== 2) throw new Error('Expo tar compatibility patch requires review');
+source = source.replace(original, corrected).replace(end, '}, fileList);');
+fs.writeFileSync(file, source);
+console.log('Expo tar 8 streaming compatibility applied');
