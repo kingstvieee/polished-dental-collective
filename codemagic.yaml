@@ -75,3 +75,61 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
+
+  cyndente-native-verify:
+    name: CYNDENTE Build 2 unsigned native verification
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      node: 24
+      xcode: latest
+      vars:
+        CYNDENTE_IOS_BUILD_NUMBER: "2"
+        EXPO_PUBLIC_CYNDENTE_API_URL: https://cyndente.test
+    scripts:
+      - name: Install and verify dependencies
+        script: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run check
+          npm test
+          npm audit
+      - name: Verify original assets
+        script: |
+          set -euo pipefail
+          cd mobile/src/startup/assets
+          shasum -a 256 -c <<'EOF'
+          af86eb30cd9e0059f8095346a9193ab156102922d87b40a9eb9cfcf8cf749f06  CYNDENTE_AppIcon.png
+          44df19186e1c7b6371275e33da27a3195f603bcdba815b56c1f3b31f5eea17c5  CYNDENTE_Atrium.jpg
+          a6be81f1a62c6806db021cbb0624638b295e8ae47601d37c076c088cbf0f0576  CYNDENTE_Entrance.jpg
+          31333d8390a18bf3d110da651ab1d9671dba2b4818469d053b807148abc53d97  CYNDENTE_Intro_Enhanced_v2.mp4
+          EOF
+      - name: Native prebuild and CocoaPods
+        script: |
+          set -euo pipefail
+          CI=1 npx expo prebuild --platform ios --no-install
+          cd ios
+          pod install
+      - name: Compile unsigned iOS simulator app
+        script: |
+          set -euo pipefail
+          workspace=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          test -n "$workspace"
+          scheme=$(basename "$workspace" .xcworkspace)
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/native-verify CODE_SIGNING_ALLOWED=NO build
+      - name: Verify compiled app
+        script: |
+          set -euo pipefail
+          app=$(find build/native-verify/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Info.plist")" = 2
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = com.polisheddentalcollective.mobile
+          executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")
+          test -s "$app/$executable"
+          test -s "$app/main.jsbundle"
+          file "$app/$executable"
+          mkdir -p build/verification
+          ditto -c -k --keepParent "$app" build/verification/CYNDENTE-Build2-simulator.zip
+          shasum -a 256 build/verification/CYNDENTE-Build2-simulator.zip > build/verification/SHA256SUMS.txt
+    artifacts:
+      - build/verification/*
