@@ -43,7 +43,7 @@ try {
     return route.fulfill({ status: response.status, body: await response.text(), contentType: 'application/json' });
   });
   const button = name => page.getByRole('button', { name, exact: true });
-  const entry = () => page.getByRole('heading', { name: 'Choose your entrance' });
+  const entry = () => button('Enter dental professionals');
   await page.goto(origin);
   if (process.env.CYNDENTE_E2E_VIDEO === '1') {
     await page.locator('video').first().waitFor({ state: 'attached', timeout: 7000 }).catch(async error => {
@@ -51,9 +51,9 @@ try {
       throw error;
     });
     await page.waitForFunction(() => document.querySelector('video')?.currentTime > 0);
-    await button('Unmute').click();
+    await button('Unmute introduction').click();
     await page.waitForFunction(() => document.querySelector('video')?.muted === false);
-    await button('Mute').click();
+    await button('Mute introduction').click();
     await page.waitForFunction(() => document.querySelector('video')?.muted === true);
     await button('Skip introduction').click();
     await entry().waitFor();
@@ -66,7 +66,7 @@ try {
   await page.reload();
   await entry().waitFor();
   assert.equal(await page.locator('video').count(), 0);
-  await button('Sign Up / Register').click();
+  await button('Enter dental professionals').click();
   await page.getByLabel('Email address').fill('browser@example.test');
   await button('Send sign-in code').click();
   await page.getByText('Check your email for a sign-in code.').waitFor({ timeout: 6000 }).catch(async error => {

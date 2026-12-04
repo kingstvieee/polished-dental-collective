@@ -1,0 +1,11 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const pkg = require.resolve('metro/package.json');
+const file = path.join(path.dirname(pkg), 'src/Assets.js');
+const original = 'const dimensions = isImage ? (0, _imageSize.default)(isImageInput) : null;';
+const corrected = 'const dimensions = isImage ? (0, _imageSize.default)(typeof isImageInput === "string" ? _fs.default.readFileSync(isImageInput) : isImageInput) : null;';
+const source = fs.readFileSync(file, 'utf8');
+if (source.includes(corrected)) process.exit(0);
+if (source.split(original).length !== 2) throw new Error('Metro image compatibility patch requires review');
+fs.writeFileSync(file, source.replace(original, corrected));
+console.log('Metro image-size byte-input compatibility applied');
