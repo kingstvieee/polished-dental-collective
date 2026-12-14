@@ -47,18 +47,42 @@ workflows:
         script: |
           set -euo pipefail
           node - <<'JS'
+          const { setTimeout: sleep } = require('node:timers/promises');
+          const origin = 'https://cyndente-beta-api.onrender.com';
           const raw = process.env.EXPO_PUBLIC_CYNDENTE_API_URL;
-          const url = new URL(raw);
-          if (url.protocol !== 'https:' || url.origin !== raw) throw Error('Set the dedicated CYNDENTÉ HTTPS origin');
-          (async () => {
-            for (const path of ['/health', '/ready']) {
-              const response = await fetch(new URL(path, url), {redirect:'error', signal:AbortSignal.timeout(8000)});
-              if (!response.ok) throw Error('CYNDENTÉ API preflight failed at ' + path);
-              const result = await response.json();
-              if (result.status !== 'ok' || (path === '/health' && result.mode !== 'internal-testflight')) {
-                throw Error('Expected dedicated internal-testflight API at ' + path);
+          if (raw !== origin) throw Error('Set the dedicated CYNDENTÉ HTTPS origin');
+          const retryableStatus = new Set([408, 429, 500, 502, 503, 504]);
+          async function verify(path, deadline) {
+            const url = new URL(path, origin);
+            let last = 'deadline elapsed';
+            for (let attempt = 1; Date.now() < deadline; attempt++) {
+              try {
+                const response = await fetch(url, {
+                  redirect: 'manual', signal: AbortSignal.timeout(Math.min(20000, Math.max(1, deadline - Date.now())))
+                });
+                if (response.ok) {
+                  const result = await response.json();
+                  if (result?.status === 'ok' && (path !== '/health' || result.mode === 'internal-testflight')) return;
+                  throw Error('Unexpected CYNDENTÉ API response at ' + path);
+                }
+                if (!retryableStatus.has(response.status)) throw Error('CYNDENTÉ API ' + path + ' returned HTTP ' + response.status);
+                last = 'HTTP ' + response.status;
+              } catch (error) {
+                if (!['TimeoutError', 'AbortError'].includes(error.name) &&
+                    !(error.name === 'TypeError' && error.message === 'fetch failed')) throw error;
+                last = error.name === 'TypeError' ? 'network error' : error.name;
               }
+              console.log('CYNDENTÉ API ' + path + ' attempt ' + attempt + ': ' + last);
+              const remaining = deadline - Date.now();
+              if (remaining > 0) await sleep(Math.min(5000, remaining));
             }
+            throw Error('CYNDENTÉ API ' + path + ' did not become ready: ' + last);
+          }
+          (async () => {
+            const deadline = Date.now() + 120000;
+            await verify('/health', deadline);
+            await verify('/ready', deadline);
+            console.log('CYNDENTÉ internal HTTPS health and database readiness verified');
           })().catch(error => { console.error(error.message); process.exitCode = 1; });
           JS
       - name: Generate native iOS project
