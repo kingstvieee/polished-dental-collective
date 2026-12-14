@@ -25,14 +25,8 @@ workflows:
     name: CYNDENTÉ TestFlight
     instance_type: mac_mini_m2
     max_build_duration: 60
-    triggering:
-      events:
-        - tag
-      tag_patterns:
-        - pattern: 'cyndente-testflight-*'
-          include: true
     integrations:
-      app_store_connect: STAAR Codemagic QA 109
+      app_store_connect: CYNDENTE App Store Connect
     environment:
       groups:
         - cyndente_testflight
@@ -49,6 +43,24 @@ workflows:
           npm run check
           npm test
           test -s mobile/src/startup/assets/CYNDENTE_Intro_Enhanced_v2.mp4
+      - name: Verify the dedicated internal HTTPS API
+        script: |
+          set -euo pipefail
+          node - <<'JS'
+          const raw = process.env.EXPO_PUBLIC_CYNDENTE_API_URL;
+          const url = new URL(raw);
+          if (url.protocol !== 'https:' || url.origin !== raw) throw Error('Set the dedicated CYNDENTÉ HTTPS origin');
+          (async () => {
+            for (const path of ['/health', '/ready']) {
+              const response = await fetch(new URL(path, url), {redirect:'error', signal:AbortSignal.timeout(8000)});
+              if (!response.ok) throw Error('CYNDENTÉ API preflight failed at ' + path);
+              const result = await response.json();
+              if (result.status !== 'ok' || (path === '/health' && result.mode !== 'internal-testflight')) {
+                throw Error('Expected dedicated internal-testflight API at ' + path);
+              }
+            }
+          })().catch(error => { console.error(error.message); process.exitCode = 1; });
+          JS
       - name: Generate native iOS project
         script: |
           set -euo pipefail
@@ -64,7 +76,7 @@ workflows:
       - name: Sign and archive
         script: |
           set -euo pipefail
-          xcode-project use-profiles
+          xcode-project use-profiles --custom-export-options='{"testFlightInternalTestingOnly": true}'
           workspace=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
           test -n "$workspace"
           scheme=$(basename "$workspace" .xcworkspace)

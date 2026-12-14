@@ -36,12 +36,16 @@ export async function requestSignin(pool, key, value) {
   });
 }
 
-export async function signIn(pool, code) {
+export async function signIn(pool, code, internalEmail) {
   requireThat(validToken(code), 401, 'Invalid or expired sign-in code');
   return transact(pool, async db => {
     const { rows: [challenge] } = await db.query(
       'UPDATE signin_challenges SET expires_at=now() WHERE digest=$1 AND expires_at>now() RETURNING account_id', [digest(code)]);
     requireThat(challenge, 401, 'Invalid or expired sign-in code');
+    if (internalEmail) {
+      const { rows: [account] } = await db.query('SELECT email FROM accounts WHERE id=$1', [challenge.account_id]);
+      requireThat(account && internalEmail(account.email), 401, 'Invalid or expired sign-in code');
+    }
     const token = secret();
     await db.query("INSERT INTO sessions(digest,account_id,expires_at) VALUES($1,$2,now()+interval '12 hours')",
       [digest(token), challenge.account_id]);

@@ -26,7 +26,7 @@ async function json(request, limit = 16_384) {
   return data;
 }
 
-export function api({ pool, key, ownerEmail, billing, origins = [], logger = console }) {
+export function api({ pool, key, ownerEmail, billing, internalEmail, origins = [], logger = console }) {
   const rates = new Map();
   let window = 0;
   function limit(request, path, maximum) {
@@ -48,7 +48,7 @@ export function api({ pool, key, ownerEmail, billing, origins = [], logger = con
     switch (endpoint) {
       case 'GET /health':
         await pool.query('SELECT 1');
-        return { status: 'ok' };
+        return internalEmail ? { status: 'ok', mode: 'internal-testflight' } : { status: 'ok' };
       case 'GET /ready': {
         const { rows: [row] } = await pool.query(`SELECT EXISTS (SELECT 1 FROM outbox
           WHERE delivered_at IS NULL AND (attempts>=10 OR created_at<now()-interval '10 minutes')) AS unhealthy`);
@@ -63,16 +63,18 @@ export function api({ pool, key, ownerEmail, billing, origins = [], logger = con
         return {};
       case 'POST /auth/request':
         limit(req, path, 30);
-        await requestSignin(pool, key, (await json(req)).email);
+        const { email } = await json(req);
+        // Use the same response for mailboxes outside the internal tester list.
+        if (!internalEmail || internalEmail(email)) await requestSignin(pool, key, email);
         return {};
       case 'POST /auth/signin':
         limit(req, path, 60);
-        return signIn(pool, (await json(req)).code);
+        return signIn(pool, (await json(req)).code, internalEmail);
       default:
         break;
     }
     const member = await actor(pool, token, ownerEmail);
-    requireThat(member, 401, 'Sign in required');
+    requireThat(member && (!internalEmail || internalEmail(member.email)), 401, 'Sign in required');
     switch (endpoint) {
       case 'GET /me':
         return member;
