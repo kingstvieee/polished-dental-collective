@@ -8,6 +8,9 @@
     },
     "android": {
       "package": "com.polisheddentalcollective.mobile"
-    }
+    },
+    "plugins": [
+      "expo-web-browser"
+    ]
   }
 }
