@@ -56,6 +56,7 @@ if (process.argv[1] && import.meta.url.endsWith('/render-beta-bootstrap.mjs') &&
   try {
     await initializeBeta(process.env);
     console.log('CYNDENTÉ beta migrations and restricted database role verified');
+    if (process.argv.includes('--serve')) await import('./main.mjs');
   } catch (error) {
     console.error('CYNDENTÉ beta database bootstrap failed', { code: /^[A-Z0-9]{5}$/.test(error.code ?? '') ? error.code : undefined });
     process.exitCode = 1;
