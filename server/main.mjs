@@ -4,6 +4,7 @@ import { api } from './api.mjs';
 import { normalizeEmail } from './auth.mjs';
 import { validatePrices } from './billing.mjs';
 import { deliverMail, resend } from './mail.mjs';
+import { brevo } from './brevo.mjs';
 import { internalTestFlightPolicy } from './internal-testflight.mjs';
 
 function setting(name) {
@@ -38,7 +39,9 @@ if (!internalEmail) {
 }
 const pool = new Pool({ connectionString: database, max: 10, connectionTimeoutMillis: 5000, statement_timeout: 15000 });
 pool.on('error', () => console.error('Database pool connection failed'));
-const providerSend = resend({ apiKey: setting('RESEND_API_KEY'), from: setting('MAIL_FROM') });
+const providerSend = internalEmail && process.env.CYNDENTE_MAIL_PROVIDER === 'brevo'
+  ? brevo({ apiKey: setting('BREVO_API_KEY'), from: normalizeEmail(setting('MAIL_FROM')) })
+  : resend({ apiKey: setting('RESEND_API_KEY'), from: setting('MAIL_FROM') });
 await pool.query('SELECT 1 FROM subscriptions LIMIT 0');
 if (billing) await validatePrices(billing.stripe, billing.prices);
 const send = internalEmail
